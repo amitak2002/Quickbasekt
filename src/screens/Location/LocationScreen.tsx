@@ -86,10 +86,6 @@ export default function LocationScreen({ navigation }: Props) {
 
         location = await Promise.race([locationPromise, timeoutPromise]);
       } catch (err) {
-        console.log(
-          "Balanced fetch failed or timed out. Trying Live Network fallback.",
-        );
-
         // Tier 2: Instant live network fallback (Wifi/Cell Tower triangulation)
         // This avoids stale 'Last Known Location' data while bypassing GPS hardware freezes.
         location = await Location.getCurrentPositionAsync({
@@ -98,12 +94,6 @@ export default function LocationScreen({ navigation }: Props) {
       }
 
       if (location) {
-        // Log the raw coordinates so the user can inspect them in the terminal!
-        console.log(
-          "\n📍 Raw GPS Coordinates Fetched:",
-          JSON.stringify(location.coords, null, 2),
-        );
-
         // Reverse geocode to get a human-readable address
         let addressStr = t(STRINGS.locationScreen.unknownLocation);
         try {
@@ -111,12 +101,6 @@ export default function LocationScreen({ navigation }: Props) {
             latitude: location.coords.latitude,
             longitude: location.coords.longitude,
           });
-
-          // Log the reverse geocode response from the OS
-          console.log(
-            "\n🗺️ Raw Reverse Geocode Response:",
-            JSON.stringify(addressObj, null, 2),
-          );
 
           if (addressObj && addressObj.length > 0) {
             const first = addressObj[0];

@@ -220,7 +220,6 @@ export default function InvoiceScreen() {
             return;
           } catch (e) {
             // Permission might have been revoked or folder deleted, fall through to ask again
-            console.log("Failed to use saved directory URI, asking again.");
           }
         }
 
