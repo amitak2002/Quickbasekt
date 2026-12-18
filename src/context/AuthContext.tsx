@@ -16,7 +16,10 @@ import React, {
   useState,
   useMemo,
   useCallback,
+  useEffect
 } from 'react';
+import * as SecureStore from 'expo-secure-store';
+import { AuthApi } from '../services/api/auth.api';
 import type { User } from '../core/types/domain';
 
 // Re-export for backward compatibility with existing imports
@@ -48,10 +51,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       try {
         const existingToken = await SecureStore.getItemAsync('sessionToken');
         if (!existingToken) {
-          console.log('No session token found. Creating guest session...');
           await AuthApi.createGuestSession();
-        } else {
-          console.log('Session token exists.');
         }
       } catch (error) {
         console.error('Failed to initialize session:', error);
@@ -59,6 +59,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         setIsInitializing(false);
       }
     };
+    initializeSession();
+  }, [])
 
   const verifyOtp = useCallback(async (phone: string, otp: string) => {
     return new Promise<void>((resolve, reject) => {

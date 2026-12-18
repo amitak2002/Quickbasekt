@@ -27,8 +27,9 @@ import {
 } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
-import { StorageService, STORAGE_KEYS } from "../../services";
+import { StorageService, STORAGE_KEYS, ProductService } from "../../services";
 import { useThemeColor, useCategories } from "../../hooks";
+
 import {
   ThemedText,
   ThemedView,
@@ -37,13 +38,14 @@ import {
   EmptyState,
   SearchAndFilterBar,
 } from "../../components";
+
 import {
   BannerCarousel,
   CategoryCard,
   QuickFilters,
 } from "../../components/Home";
+
 import { ThemeDimension, Colors, STRINGS } from "../../constants";
-import { ProductService } from "../../services";
 import { HOME_BANNERS } from "../../data/mockData";
 import { Ionicons } from "@expo/vector-icons";
 import { useTranslation } from "react-i18next";
@@ -52,17 +54,15 @@ import LocalizationContext from "../../context/localizationContext/LocaleContext
 import { useCart } from "../../context/CartContext";
 import i18n from "../../localization/i18";
 
-import { SUPPORTED_LANGUAGES } from "../../core/constants/languages";
 import { spacing } from "../../core/constants/theme/spacing";
 import { radius } from "../../core/constants/theme/radius";
-import { zIndex } from "../../core/constants/theme/zIndex";
 import { typography } from "../../core/constants/theme/typography";
+
 import type { RootStackParamList } from "../../core/types/navigation";
-import type { Banner, Category, LanguageCode } from "../../core/types/domain";
+import type { Banner, LanguageCode } from "../../core/types/domain";
 
 import LocationModal from "./LocationModal";
 import LanguageModal from "./LanguageModal";
-
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -71,66 +71,97 @@ type Props = NativeStackScreenProps<RootStackParamList, "HomeTab">;
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function HomeScreen({ navigation }: Props) {
-  const [initLang, initDispatch] = useContext(LocalizationContext);
+  const [, initDispatch] = useContext(LocalizationContext);
   const { t } = useTranslation();
 
   const colorScheme = useColorScheme() ?? "light";
   const isDark = colorScheme === "dark";
 
   // ─── Theme colors ──────────────────────────────────────────────────────────
+
   const iconColor = useThemeColor(
     { light: Colors.light.black, dark: Colors.light.white },
     "primaryText" as never,
   );
-  const searchBg = useThemeColor(
-    { light: Colors.light.white, dark: Colors.dark.secondaryBackground },
-    "secondaryBackground" as never,
-  );
-  const searchBorder = useThemeColor(
-    { light: Colors.light.gray200, dark: Colors.dark.gray300 },
-    "gray200" as never,
-  );
+
   const seeAllColor = useThemeColor(
     { light: Colors.light.gray900, dark: Colors.light.blue100 },
     "primaryText" as never,
   );
+
   const sheetBg = useThemeColor(
     { light: Colors.light.white, dark: Colors.dark.secondaryBackground },
     "secondaryBackground" as never,
   );
+
   const sheetDivider = useThemeColor(
     { light: Colors.light.gray200, dark: Colors.dark.gray300 },
     "gray200" as never,
   );
+
   const primaryColor = useThemeColor({}, "primary");
+
   const statusBarBg = useThemeColor(
     { light: Colors.light.white, dark: Colors.dark.black },
     "primaryBackground" as never,
   );
 
-  // ─── Cart ──────────────────────────────────────────────────────────────────
-  const { cartItems, addToCart, updateQuantity } = useCart();
-  
-  const { categories, isLoading: categoriesLoading } = useCategories();
+  // ─── Cart ─────────────────────────────────────────────────────────────────
 
-  // ─── Search & Tag Filter ──────────────────────────────────────────────────────────
-  const [selectedTagId, setSelectedTagId] = useState(STRINGS.homeScreen.tags.all);
+  const { cartItems, addToCart, updateQuantity } = useCart();
+
+  const { categories } = useCategories();
+
+  // ─── Search & Tag Filter ──────────────────────────────────────────────────
+
+  const [selectedTagId, setSelectedTagId] = useState(
+    STRINGS.homeScreen.tags.all,
+  );
 
   const tagsList = [
-    { id: STRINGS.homeScreen.tags.all, label: t(STRINGS.homeScreen.tags.all) },
-    { id: STRINGS.homeScreen.tags.fresh, label: t(STRINGS.homeScreen.tags.fresh) },
-    { id: STRINGS.homeScreen.tags.trending, label: t(STRINGS.homeScreen.tags.trending) },
-    { id: STRINGS.homeScreen.tags.dailyEssentials, label: t(STRINGS.homeScreen.tags.dailyEssentials) },
-    { id: STRINGS.homeScreen.tags.fastDelivery, label: t(STRINGS.homeScreen.tags.fastDelivery) },
-    { id: STRINGS.homeScreen.tags.recommended, label: t(STRINGS.homeScreen.tags.recommended) },
-    { id: STRINGS.homeScreen.tags.bestSelling, label: t(STRINGS.homeScreen.tags.bestSelling) },
-    { id: STRINGS.homeScreen.tags.newArrivals, label: t(STRINGS.homeScreen.tags.newArrivals) },
+    {
+      id: STRINGS.homeScreen.tags.all,
+      label: t(STRINGS.homeScreen.tags.all),
+    },
+    {
+      id: STRINGS.homeScreen.tags.fresh,
+      label: t(STRINGS.homeScreen.tags.fresh),
+    },
+    {
+      id: STRINGS.homeScreen.tags.trending,
+      label: t(STRINGS.homeScreen.tags.trending),
+    },
+    {
+      id: STRINGS.homeScreen.tags.dailyEssentials,
+      label: t(STRINGS.homeScreen.tags.dailyEssentials),
+    },
+    {
+      id: STRINGS.homeScreen.tags.fastDelivery,
+      label: t(STRINGS.homeScreen.tags.fastDelivery),
+    },
+    {
+      id: STRINGS.homeScreen.tags.recommended,
+      label: t(STRINGS.homeScreen.tags.recommended),
+    },
+    {
+      id: STRINGS.homeScreen.tags.bestSelling,
+      label: t(STRINGS.homeScreen.tags.bestSelling),
+    },
+    {
+      id: STRINGS.homeScreen.tags.newArrivals,
+      label: t(STRINGS.homeScreen.tags.newArrivals),
+    },
   ];
 
   // ─── Products ──────────────────────────────────────────────────────────────
-  const filteredProducts = ProductService.getProductsByTag(selectedTagId, 20);
 
-  // ─── Helpers ───────────────────────────────────────────────────────────────
+  const filteredProducts = ProductService.getProductsByTag(
+    selectedTagId,
+    20,
+  );
+
+  // ─── Helpers ──────────────────────────────────────────────────────────────
+
   const getProductQuantity = useCallback(
     (id: string) => {
       const item = cartItems.find((i) => i.id === id);
@@ -141,19 +172,25 @@ export default function HomeScreen({ navigation }: Props) {
 
   const handleBannerPress = useCallback(
     (banner: Banner) => {
-      if (banner.linkType === "category" || banner.linkType === "offer") {
+      if (
+        banner.linkType === "category" ||
+        banner.linkType === "offer"
+      ) {
         navigation.navigate("ProductListing", {
           category:
             banner.linkType === "category"
               ? banner.linkTarget
               : "Special Offers",
           query:
-            banner.linkType === "offer" ? banner.linkTarget : undefined,
+            banner.linkType === "offer"
+              ? banner.linkTarget
+              : undefined,
         });
       } else if (banner.linkType === "product") {
         const product =
           ProductService.getProductById(banner.linkTarget) ??
           ProductService.getProducts({ page: 1 }).products[0];
+
         if (product) {
           navigation.navigate("ProductDetail", { product });
         }
@@ -162,7 +199,8 @@ export default function HomeScreen({ navigation }: Props) {
     [navigation],
   );
 
-  // ─── Location ──────────────────────────────────────────────────────────────
+  // ─── Location ─────────────────────────────────────────────────────────────
+
   const [currentAddress, setCurrentAddress] = useState("");
   const [locationModalVisible, setLocationModalVisible] = useState(false);
   const [langModalVisible, setLangModalVisible] = useState(false);
@@ -170,9 +208,10 @@ export default function HomeScreen({ navigation }: Props) {
   useEffect(() => {
     const fetchLocation = async () => {
       try {
-        const parsed = await StorageService.getObject<{ address: string }>(
-          STORAGE_KEYS.USER_LOCATION,
-        );
+        const parsed = await StorageService.getObject<{
+          address: string;
+        }>(STORAGE_KEYS.USER_LOCATION);
+
         if (parsed?.address) {
           setCurrentAddress(parsed.address);
         }
@@ -182,14 +221,21 @@ export default function HomeScreen({ navigation }: Props) {
     };
 
     fetchLocation();
-    const unsubscribe = navigation.addListener("focus", fetchLocation);
+
+    const unsubscribe = navigation.addListener(
+      "focus",
+      fetchLocation,
+    );
+
     return unsubscribe;
   }, [navigation]);
 
-  // ─── Language switch ───────────────────────────────────────────────────────
+  // ─── Language switch ──────────────────────────────────────────────────────
+
   const handleLanguageSelect = useCallback(
     (code: LanguageCode) => {
       setLangModalVisible(false);
+
       setTimeout(() => {
         React.startTransition(() => {
           i18n.changeLanguage(code).then(() => {
@@ -209,15 +255,27 @@ export default function HomeScreen({ navigation }: Props) {
         style={styles.iconButton}
         onPress={() => setLocationModalVisible(true)}
         accessibilityRole="button"
-        accessibilityLabel={t(STRINGS.homeScreen.selectLocation)}
+        accessibilityLabel={t(
+          STRINGS.homeScreen.selectLocation,
+        )}
       >
-        <ThemedText style={styles.deliveringTo} useSecondaryText>
+        <ThemedText
+          style={styles.deliveringTo}
+          useSecondaryText
+        >
           {t(STRINGS.homeScreen.deliveringTo)}
         </ThemedText>
+
         <View style={styles.locationRow}>
-          <ThemedText style={styles.locationBoldText} numberOfLines={1}>
-            📍 {currentAddress || t(STRINGS.homeScreen.selectLocation)}
+          <ThemedText
+            style={styles.locationBoldText}
+            numberOfLines={1}
+          >
+            📍{" "}
+            {currentAddress ||
+              t(STRINGS.homeScreen.selectLocation)}
           </ThemedText>
+
           <Ionicons
             name="chevron-down"
             size={16}
@@ -227,25 +285,43 @@ export default function HomeScreen({ navigation }: Props) {
         </View>
       </TouchableOpacity>
 
-      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: spacing.md,
+        }}
+      >
         <TouchableOpacity
           style={styles.headerIconBtn}
           onPress={() => setLangModalVisible(true)}
           accessibilityRole="button"
-          accessibilityLabel={t(STRINGS.homeScreen.selectLanguage)}
+          accessibilityLabel={t(
+            STRINGS.homeScreen.selectLanguage,
+          )}
         >
-          <Ionicons name="globe-outline" size={24} color={iconColor} />
+          <Ionicons
+            name="globe-outline"
+            size={24}
+            color={iconColor}
+          />
         </TouchableOpacity>
-        <CartHeaderIcon color={iconColor} badgeBorderColor={statusBarBg} />
+
+        <CartHeaderIcon
+          color={iconColor}
+          badgeBorderColor={statusBarBg}
+        />
       </View>
     </View>
   );
 
   const renderSearch = () => (
     <SearchAndFilterBar
-      searchQuery={""}
+      searchQuery=""
       onSearchChange={() => {}}
-      onPress={() => navigation.navigate("ProductListing" as never)}
+      onPress={() =>
+        navigation.navigate("ProductListing" as never)
+      }
       containerStyle={styles.searchBarContainer}
     />
   );
@@ -256,33 +332,23 @@ export default function HomeScreen({ navigation }: Props) {
         <ThemedText type="subtitle">
           {t(STRINGS.common.categories.browseCategories)}
         </ThemedText>
-        <TouchableOpacity onPress={() => navigation.navigate("CategoriesTab" as never)}>
-          <ThemedText style={[styles.seeAllText, { color: seeAllColor }]}>
+
+        <TouchableOpacity
+          onPress={() =>
+            navigation.navigate("CategoriesTab" as never)
+          }
+        >
+          <ThemedText
+            style={[
+              styles.seeAllText,
+              { color: seeAllColor },
+            ]}
+          >
             {t(STRINGS.common.seeAll)}
           </ThemedText>
-          <TouchableOpacity onPress={() => navigation.navigate("CategoriesTab")}>
-            <ThemedText style={[styles.seeAllText, { color: seeAllColor }]}>
-              {t(STRINGS.common.seeAll)}
-            </ThemedText>
-          </TouchableOpacity>
-        </View>
-        <FlatList
-          data={displayCategories}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }: { item: any }) => (
-            <CategoryCard
-              name={t(item.name)}
-              emoji={item.emoji || "📦"}
-              colorName={item.colorName || "gray100"}
-              onPress={() =>
-                navigation.navigate("ProductListing", { category: item.name })
-              }
-            />
-          )}
-        />
+        </TouchableOpacity>
       </View>
+
       <FlatList
         data={categories}
         horizontal
@@ -296,7 +362,9 @@ export default function HomeScreen({ navigation }: Props) {
             onPress={() =>
               navigation.navigate("HomeTab", {
                 screen: "CategoriesTab",
-                params: { categoryId: item.id },
+                params: {
+                  categoryId: item.id,
+                },
               })
             }
           />
@@ -308,11 +376,14 @@ export default function HomeScreen({ navigation }: Props) {
   const renderListHeader = () => (
     <View>
       {renderSearch()}
+
       <BannerCarousel
         banners={HOME_BANNERS as never}
         onBannerPress={handleBannerPress}
       />
+
       {renderCategories()}
+
       <View style={{ marginBottom: spacing.md }}>
         <QuickFilters
           tags={tagsList}
@@ -320,24 +391,40 @@ export default function HomeScreen({ navigation }: Props) {
           onSelectTag={setSelectedTagId}
         />
       </View>
-    );
-  };
+    </View>
+  );
 
   const renderEmptyState = () => (
     <EmptyState
-      icon={<Ionicons name="search" size={40} color={Colors.light.gray300} />}
+      icon={
+        <Ionicons
+          name="search"
+          size={40}
+          color={Colors.light.gray300}
+        />
+      }
       title={t(STRINGS.homeScreen.noProductsFound)}
       containerStyle={styles.emptyContainer}
     />
   );
 
   const renderProductItem = useCallback(
-    ({ item }: { item: ReturnType<typeof ProductService.getProductsByTag>[0] }) => (
+    ({
+      item,
+    }: {
+      item: ReturnType<
+        typeof ProductService.getProductsByTag
+      >[0];
+    }) => (
       <ProductCard
         id={item.id}
         name={item.name}
         price={`₹${item.price.toFixed(2)}`}
-        mrp={item.mrp ? `₹${item.mrp.toFixed(2)}` : undefined}
+        mrp={
+          item.mrp
+            ? `₹${item.mrp.toFixed(2)}`
+            : undefined
+        }
         category={item.category}
         weight={item.weight}
         emoji={item.emoji}
@@ -351,12 +438,24 @@ export default function HomeScreen({ navigation }: Props) {
           }
         }}
         onRemove={() => updateQuantity(item.id, -1)}
-        onPress={() => navigation.navigate("ProductDetail", { product: item })}
+        onPress={() =>
+          navigation.navigate("ProductDetail", {
+            product: item,
+          })
+        }
         isGrid
-        containerStyle={{ width: "48%", marginBottom: spacing.md }}
+        containerStyle={{
+          width: "48%",
+          marginBottom: spacing.md,
+        }}
       />
     ),
-    [getProductQuantity, updateQuantity, addToCart, navigation],
+    [
+      getProductQuantity,
+      updateQuantity,
+      addToCart,
+      navigation,
+    ],
   );
 
   // ─── Render ────────────────────────────────────────────────────────────────
@@ -364,15 +463,21 @@ export default function HomeScreen({ navigation }: Props) {
   return (
     <ThemedView style={styles.container}>
       <StatusBar
-        barStyle={isDark ? "light-content" : "dark-content"}
+        barStyle={
+          isDark ? "light-content" : "dark-content"
+        }
         backgroundColor={statusBarBg}
       />
+
       {renderHeader()}
+
       <FlatList
         data={filteredProducts}
         keyExtractor={(item) => item.id}
         numColumns={2}
-        columnWrapperStyle={{ justifyContent: "space-between" }}
+        columnWrapperStyle={{
+          justifyContent: "space-between",
+        }}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         ListHeaderComponent={renderListHeader}
@@ -386,7 +491,9 @@ export default function HomeScreen({ navigation }: Props) {
         sheetBg={sheetBg}
         sheetDivider={sheetDivider}
         primaryColor={primaryColor}
-        onClose={() => setLocationModalVisible(false)}
+        onClose={() =>
+          setLocationModalVisible(false)
+        }
         onNavigateToLocation={() => {
           setLocationModalVisible(false);
           navigation.navigate("Location");
@@ -399,7 +506,9 @@ export default function HomeScreen({ navigation }: Props) {
         sheetDivider={sheetDivider}
         primaryColor={primaryColor}
         activeLangCode={i18n.language as LanguageCode}
-        onClose={() => setLangModalVisible(false)}
+        onClose={() =>
+          setLangModalVisible(false)
+        }
         onSelectLanguage={handleLanguageSelect}
       />
     </ThemedView>
@@ -412,10 +521,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+
   scrollContent: {
     paddingBottom: spacing.xxl,
     paddingHorizontal: ThemeDimension.spacing.m,
   },
+
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -427,56 +538,69 @@ const styles = StyleSheet.create({
         : 50,
     paddingBottom: spacing.md,
   },
+
   iconButton: {
     flex: 1,
     marginRight: spacing.md,
   },
+
   headerIconBtn: {
     padding: spacing.sm,
   },
+
   deliveringTo: {
     fontSize: typography.size.sm,
     marginBottom: 2,
     fontWeight: typography.weight.medium,
   },
+
   locationRow: {
     flexDirection: "row",
     alignItems: "center",
   },
+
   locationBoldText: {
     fontSize: typography.size.mdlg,
     fontWeight: typography.weight.bold,
     flexShrink: 1,
   },
+
   searchBarContainer: {
     paddingHorizontal: spacing.md,
     marginTop: spacing.sm,
     marginBottom: spacing.md,
   },
+
   searchIcon: {
     marginRight: spacing.sm,
   },
+
   searchPlaceholder: {
     color: Colors.light.gray400,
     fontSize: typography.size.mdlg,
     flex: 1,
   },
+
   micIcon: {
     marginLeft: spacing.sm,
   },
+
   section: {
     marginBottom: spacing.xl,
   },
+
   sectionHeaderRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     marginBottom: spacing.md,
   },
+
   seeAllText: {
     fontSize: typography.size.md,
     fontWeight: typography.weight.semiBold,
   },
+
   emptyContainer: {
     paddingVertical: spacing.xxl,
     alignItems: "center",

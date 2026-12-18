@@ -52,7 +52,6 @@ export const getActive = (lang) => {
         return i18n.changeLanguage(activeLang);
     }
 }
-console.log("active lang : ", activeLang)
 
 i18n.use(initReactI18next).init({
     lng: activeLang || "en",
