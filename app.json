@@ -2,13 +2,18 @@
   "expo": {
     "name": "QuickBasket",
     "slug": "QuickBasket",
+    "icon" : "./assets/app-icon.png",
     "version": "1.0.0",
     "orientation": "portrait",
     "ios": {
       "bundleIdentifier": "com.company.quickbasket"
     },
     "android": {
-      "package": "com.company.quickbasket"
+      "package": "com.company.quickbasket",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/app-icon.png",
+        "backgroundColor": "#FFFFFF"
+      }
     },
     "extra": {
       "eas": {
